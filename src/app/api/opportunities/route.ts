@@ -13,7 +13,7 @@ const business = unstable_cache(async () => {
     const item = asContract(p);
     return item && classify(item).length ? [item] : [];
   });
-}, ["business-contracts-v1"], { revalidate: 1800 });
+}, ["business-contracts-v2"], { revalidate: 1800 });
 
 async function readPage(url: string) {
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6500) });

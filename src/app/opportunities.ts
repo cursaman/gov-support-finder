@@ -27,10 +27,10 @@ export function asContract(p: Program): Opportunity | null {
   // Only use who is being recruited. A vendor mentioned in a benefit description is not a vacancy.
   const subject = p.title.replace(/\s+/g, "");
   if (/취소공고|공고취소|선정결과|모집결과/.test(subject)) return null;
-  if (/수요기업|수혜기업|도입기업|지원받을|입점희망|교육생|수강생/.test(subject)
-    && !/(공급기업|수행기업|수행사)모집/.test(subject)) return null;
+  if (/수요기업|수혜기업|도입기업|지원받을|입점희망|교육생|수강생|참여기업모집/.test(subject)
+    && !/(공급기업|수행기업|수행사|공급기관|수행기관)모집/.test(subject)) return null;
   let kind: Opportunity["kind"];
-  if (/(공급기업|공급기관|수행기관|수행기업|수행업체|수행사|용역업체|운영사|공급사|위탁기관|전문기관|컨설턴트|강사|전문가풀).{0,14}(모집|선정|등록|공모)/.test(subject)) kind = "수행사 모집";
+  if (/(공급기업|공급기관|수행기관|수행기업|수행업체|수행사(?!업)|용역업체|운영사(?!업)|공급사(?!업)|위탁기관|전문기관|컨설턴트|강사|전문가풀).{0,14}(모집|선정|등록|공모)/.test(subject)) kind = "수행사 모집";
   else if (/주관기관.{0,12}(모집|선정|공모)/.test(subject)) kind = "주관기관";
   else if (/(R&D|연구개발|기술개발).*(신규|과제|공모)|신규.*연구개발과제|실증과제.{0,10}(공모|모집|선정)/i.test(subject)) kind = "연구개발";
   else if (/입찰공고|용역입찰/.test(subject)) kind = "입찰";
@@ -72,6 +72,8 @@ export function recommend(data: Opportunity[], skills: Ability[], region: string
     if (!hits.length) return [];
     const score = hits.reduce((n, hit) => n + (hit.topic ? 1 : hit.titleHit ? 5 : 2), 0)
       + (p.kind === "입찰" || p.kind === "수행사 모집" ? 3 : 0)
+      + (p.kind === "연구개발" && hits.some(h => h.skill === "AX 전환" && h.titleHit) ? 3 : 0)
+      - (p.kind === "주관기관" && /대기업/.test(p.title) ? 2 : 0)
       + (item.region && item.region === region ? 2 : 0);
     const advice = p.kind === "사전규격" ? "제안요청서 초안을 검토하고 본입찰 일정을 확인하세요."
       : p.kind === "주관기관" ? "주관기관 규모와 협력사 구성 요건을 확인하세요."
