@@ -22,14 +22,10 @@ type BizInfoItem = {
   seq?: string;
 };
 
-function categoryFor(item: BizInfoItem) {
-  const text = `${item.lcategory ?? ""} ${item.pldirSportRealmLclasCodeNm ?? ""} ${item.hashTags ?? item.hashtags ?? ""} ${item.title ?? item.pblancNm ?? ""}`;
-  if (/기술|R&D|연구개발/i.test(text)) return "R&D";
-  if (/수출|해외|글로벌/i.test(text)) return "수출";
-  if (/인력|고용|채용/i.test(text)) return "인력";
-  if (/금융|융자|자금/i.test(text)) return "정책자금";
-  if (/창업|사업화|내수|경영/i.test(text)) return "사업화";
-  return "전체";
+function clean(value: string) {
+  return value.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 }
 
 export async function GET() {
@@ -54,17 +50,18 @@ export async function GET() {
       : payload?.jsonArray?.item ?? payload?.item ?? [];
     const items: BizInfoItem[] = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [];
     const programs = items.map((item) => {
-      const title = item.pblancNm ?? item.title ?? "제목 미등록 공고";
+      const title = clean(item.pblancNm || item.title || "제목 미등록 공고");
+      const link = new URL(item.pblancUrl || item.link || "/", "https://www.bizinfo.go.kr/");
       return {
         id: item.pblancId ?? item.seq ?? title,
-        category: categoryFor(item),
+        category: item.pldirSportRealmLclasCodeNm || item.lcategory || "기타",
         org: item.jrsdInsttNm ?? item.author ?? "주관기관 정보 없음",
         title,
-        desc: (item.bsnsSumryCn ?? item.description ?? "공고문에서 지원 내용을 확인해 주세요.").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
-        amount: "공고문에서 확인",
-        deadline: item.reqstBeginEndDe ?? item.reqstDt ?? "공고문 확인",
-        tag: item.trgetNm ?? (item.hashTags ?? item.hashtags)?.split(",").slice(0, 2).join(" · ") ?? "지원사업",
-        link: item.pblancUrl ?? item.link ?? "https://www.bizinfo.go.kr/",
+        desc: clean(item.bsnsSumryCn || item.description || "공고문에서 지원 내용을 확인해 주세요."),
+        deadline: item.reqstBeginEndDe || item.reqstDt || "공고문 확인",
+        tag: item.trgetNm || "공고문 확인",
+        keywords: item.hashtags || item.hashTags || "",
+        link: /^https?:$/.test(link.protocol) ? link.href : "https://www.bizinfo.go.kr/",
       };
     });
     return NextResponse.json({ programs, updatedAt: new Date().toISOString() });
