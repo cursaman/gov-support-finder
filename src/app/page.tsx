@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fields, Icon, Logo } from "./icons";
 import { detailsFor, todayInKorea, type Listing, type Program } from "./programs";
+import { Projects } from "./projects";
 
 const bookmarkKey = "moabom.saved";
 const pageSize = 12;
@@ -142,8 +143,11 @@ export default function Home() {
       <div className="wrap topbar">
         <div onClick={() => changeView("지원사업 찾기")}><Logo/></div>
         <nav className={menu ? "open" : ""} aria-label="주요 메뉴" id="navigation">
-          {views.slice(0, 2).map(name => <button key={name} aria-current={view === name ? "page" : undefined}
-            onClick={() => { changeView(name); jump(); }}>{name}</button>)}
+          <button aria-current={view === "지원사업 찾기" ? "page" : undefined}
+            onClick={() => { changeView("지원사업 찾기"); jump(); }}>지원사업 찾기</button>
+          <a href="#projects" onClick={() => setMenu(false)}>맞춤 일감</a>
+          <button aria-current={view === "마감 임박" ? "page" : undefined}
+            onClick={() => { changeView("마감 임박"); jump(); }}>마감 임박</button>
           <button onClick={guide}>이용 가이드</button>
         </nav>
         <button className="saved-link" aria-pressed={view === "관심 공고"}
@@ -179,6 +183,7 @@ export default function Home() {
         </div>
       </section>
 
+      <Projects today={today}/>
       <section className="wrap catalog" ref={results} aria-label="지원사업 목록">
         <div className="fields" role="group" aria-label="지원 분야">
           {fields.map(field => <button key={field.name} aria-pressed={category === field.name}
@@ -250,6 +255,7 @@ export default function Home() {
         <button className="close" aria-label="닫기" onClick={() => modal.current?.close()}><Icon name="close" size={24}/></button>
         {dialog === "guide" ? <>
           <h2 id="detail-title">이용 가이드</h2>
+          <h3>맞춤 일감</h3><p>내 업무 설정에서 수행 분야와 사업장 지역을 고르세요. 기업마당의 수행사 모집·연구개발 과제와 한국지능정보사회진흥원의 최근 입찰 공고를 분야별로 선별합니다. 사전규격은 본입찰 전 검토 단계입니다.</p>
           <h3>지원사업 검색</h3><p>기업마당의 최근 공고 최대 100건에서 지역명, 사업명, 기관명이나 관심 키워드를 검색하세요. 분야 아이콘을 누르면 결과를 좁힐 수 있습니다.</p>
           <h3>마감일 확인</h3><p>마감 임박 메뉴에서 일주일 안에 마감하는 공고를 확인하세요. 남은 일수는 한국 날짜 기준입니다. 접수 종료 시각과 예산 소진 여부는 공식 공고에서 확인하세요.</p>
           <h3>관심 공고 저장</h3><p>공고의 북마크를 누르면 이 브라우저에 저장됩니다. 최근 100건에서 제외된 공고는 관심 공고에도 표시되지 않습니다.</p>
